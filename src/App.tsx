@@ -1,43 +1,13 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import type { FormEvent } from "react";
 import Header from "./components/Header";
 import Icon from "./components/Icon";
 import Hero from "./components/Hero";
 import Footer from "./components/Footer";
-
-// Fixed airport options for the demonstration, not a live airline database.
-const airports = [
-  "Sydney (SYD)",
-  "Melbourne (MEL)",
-  "Brisbane (BNE)",
-  "Perth (PER)",
-  "Auckland (AKL)",
-  "Singapore (SIN)",
-  "London (LHR)",
-  "Los Angeles (LAX)",
-];
-
-// Shared visual label styling for form fields.
-function FieldLabel({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="mb-2 block text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">
-      {children}
-    </span>
-  );
-}
+import FlightBooking from "./components/FlightBooking";
+import FieldLabel from "./components/FieldLabel";
 
 export default function App() {
-  // Calculate the minimum departure date using an ISO date string.
-  const today = new Date().toISOString().split("T")[0];
-  // Controlled flight-search inputs and result visibility.
-  const [tripType, setTripType] = useState<"return" | "oneway">("return");
-  const [from, setFrom] = useState("Sydney (SYD)");
-  const [to, setTo] = useState("Melbourne (MEL)");
-  const [depart, setDepart] = useState("");
-  const [returnDate, setReturnDate] = useState("");
-  const [passengers, setPassengers] = useState("1");
-  const [flightSearch, setFlightSearch] = useState(false);
-  const [flightError, setFlightError] = useState("");
   // Booking lookup inputs and success/error feedback.
   const [bookingRef, setBookingRef] = useState("");
   const [surname, setSurname] = useState("");
@@ -50,44 +20,6 @@ export default function App() {
   const [contact, setContact] = useState({ name: "", email: "", message: "" });
   const [contactErrors, setContactErrors] = useState<Record<string, string>>({});
   const [sent, setSent] = useState(false);
-
-  // Reformat the departure date only when its value changes.
-  const formattedDepart = useMemo(
-    () =>
-      depart
-        ? new Date(`${depart}T12:00:00`).toLocaleDateString("en-AU", {
-            day: "numeric",
-            month: "short",
-          })
-        : "",
-    [depart],
-  );
-
-  // Clear stale results and errors whenever a search input changes.
-  function resetFlightSearch() {
-    setFlightSearch(false);
-    setFlightError("");
-  }
-
-  // Exchange the selected airports using their current state values.
-  function swapRoute() {
-    setFrom(to);
-    setTo(from);
-    resetFlightSearch();
-  }
-
-  // Prevent page reload and show a simulated result when required inputs exist.
-  // A return date is required only for return trips.
-  function searchFlights(e: FormEvent) {
-    e.preventDefault();
-    resetFlightSearch();
-    // Reject identical airports before displaying simulated availability.
-    if (from === to) {
-      setFlightError("Please select different departure and arrival airports.");
-      return;
-    }
-    if (from && to && depart && (tripType === "oneway" || returnDate)) setFlightSearch(true);
-  }
 
   // Normalise case and whitespace before matching the single demonstration booking.
   // No real booking database is queried.
@@ -128,154 +60,7 @@ export default function App() {
       <main>
         <Hero />
 
-        <section
-          id="book"
-          className="relative z-10 mx-auto -mt-28 max-w-[1320px] scroll-mt-8 px-4 lg:-mt-36 lg:px-6"
-        >
-          <div className="overflow-hidden rounded-2xl bg-white shadow-[0_25px_70px_rgba(23,34,52,.18)]">
-            <div className="flex border-b border-slate-200 px-5 lg:px-8">
-              <button className="relative flex items-center gap-2 px-2 py-5 text-sm font-bold text-[#d91f2c] after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:bg-[#d91f2c]">
-                <Icon name="plane" /> Book a flight
-              </button>
-              <a href="#manage" className="ml-8 px-2 py-5 text-sm font-semibold text-slate-500">
-                Manage booking
-              </a>
-              <a
-                href="#status"
-                className="ml-8 hidden px-2 py-5 text-sm font-semibold text-slate-500 sm:block"
-              >
-                Flight status
-              </a>
-            </div>
-            <form className="p-5 lg:p-8" onSubmit={searchFlights}>
-              <div className="mb-6 flex gap-6">
-                <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold">
-                  <input
-                    type="radio"
-                    checked={tripType === "return"}
-                    onChange={() => { setTripType("return"); resetFlightSearch(); }}
-                    className="accent-[#d91f2c]"
-                  />{" "}
-                  Return
-                </label>
-                <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold">
-                  <input
-                    type="radio"
-                    checked={tripType === "oneway"}
-                    onChange={() => { setTripType("oneway"); resetFlightSearch(); }}
-                    className="accent-[#d91f2c]"
-                  />{" "}
-                  One way
-                </label>
-              </div>
-              <div className="grid gap-3 lg:grid-cols-[1.35fr_48px_1.35fr_1fr_1fr_.8fr_1.1fr] lg:items-end">
-                <label className="form-field">
-                  <FieldLabel>From</FieldLabel>
-                  <span className="field-control">
-                    <Icon name="plane" className="size-5 text-slate-400" />
-                    <select value={from} onChange={(e) => { setFrom(e.target.value); resetFlightSearch(); }}>
-                      {airports.map((airport) => (
-                        <option key={airport}>{airport}</option>
-                      ))}
-                    </select>
-                  </span>
-                </label>
-                <button
-                  type="button"
-                  onClick={swapRoute}
-                  className="mx-auto mb-1 grid size-10 place-items-center rounded-full border border-slate-200 text-slate-500 transition hover:border-red-300 hover:text-[#d91f2c]"
-                  aria-label="Swap origin and destination"
-                >
-                  <Icon name="swap" />
-                </button>
-                <label className="form-field">
-                  <FieldLabel>To</FieldLabel>
-                  <span className="field-control">
-                    <Icon name="plane" className="size-5 rotate-90 text-slate-400" />
-                    <select value={to} onChange={(e) => { setTo(e.target.value); resetFlightSearch(); }}>
-                      {airports.map((airport) => (
-                        <option key={airport}>{airport}</option>
-                      ))}
-                    </select>
-                  </span>
-                </label>
-                <label className="form-field">
-                  <FieldLabel>Depart</FieldLabel>
-                  <span className="field-control">
-                    <Icon name="calendar" className="size-5 text-slate-400" />
-                    <input
-                      type="date"
-                      min={today}
-                      value={depart}
-                      onChange={(e) => {
-                        setDepart(e.target.value);
-                        resetFlightSearch();
-                      }}
-                      required
-                    />
-                  </span>
-                </label>
-                <label className={`form-field ${tripType === "oneway" ? "opacity-40" : ""}`}>
-                  <FieldLabel>Return</FieldLabel>
-                  <span className="field-control">
-                    <Icon name="calendar" className="size-5 text-slate-400" />
-                    <input
-                      type="date"
-                      min={depart || today}
-                      value={returnDate}
-                      onChange={(e) => { setReturnDate(e.target.value); resetFlightSearch(); }}
-                      required={tripType === "return"}
-                      disabled={tripType === "oneway"}
-                    />
-                  </span>
-                </label>
-                <label className="form-field">
-                  <FieldLabel>Passengers</FieldLabel>
-                  <span className="field-control">
-                    <Icon name="users" className="size-5 text-slate-400" />
-                    <select value={passengers} onChange={(e) => { setPassengers(e.target.value); resetFlightSearch(); }}>
-                      {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
-                        <option key={n} value={n}>
-                          {n} {n === 1 ? "adult" : "people"}
-                        </option>
-                      ))}
-                    </select>
-                  </span>
-                </label>
-                <button className="h-[52px] rounded-lg bg-[#d91f2c] px-5 text-sm font-bold text-white transition hover:bg-[#bd1723]">
-                  Search flights
-                </button>
-              </div>
-              {/* Announce route validation feedback to assistive technologies. */}
-              {flightError && (
-                <p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-sm font-medium text-red-700">
-                  {flightError}
-                </p>
-              )}
-              {flightSearch && (
-                <div className="mt-6 flex flex-col justify-between gap-4 rounded-xl bg-[#f4f7fa] p-4 sm:flex-row sm:items-center">
-                  <div className="flex items-center gap-4">
-                    <span className="grid size-11 place-items-center rounded-full bg-white text-[#d91f2c] shadow-sm">
-                      <Icon name="plane" />
-                    </span>
-                    <div>
-                      <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                        {formattedDepart} · {passengers}{" "}
-                        {passengers === "1" ? "traveller" : "travellers"}
-                      </p>
-                      <p className="mt-1 font-bold">
-                        {from} <span className="mx-2 text-slate-300">—</span> {to}
-                      </p>
-                    </div>
-                  </div>
-                  <p className="text-sm font-semibold text-emerald-700">
-                    12 available flights found (demo)
-                  </p>
-                </div>
-              )}
-            </form>
-          </div>
-        </section>
+        <FlightBooking />
 
         <section className="mx-auto max-w-[1200px] px-5 py-24 lg:py-32">
           <div className="mb-12 text-center">
@@ -299,10 +84,11 @@ export default function App() {
               </p>
               <form onSubmit={retrieveBooking} className="space-y-4">
                 <label className="form-field">
-                  <FieldLabel>Booking reference</FieldLabel>
+                  <FieldLabel>Booking reference (required)</FieldLabel>
                   <span className="field-control">
                     <input
-                      placeholder="e.g. SKY123"
+                      id="booking-reference" name="bookingReference"
+                          placeholder="e.g. SKY123"
                       value={bookingRef}
                       onChange={(e) => {
                         setBookingRef(e.target.value);
@@ -313,10 +99,11 @@ export default function App() {
                   </span>
                 </label>
                 <label className="form-field">
-                  <FieldLabel>Passenger surname</FieldLabel>
+                  <FieldLabel>Passenger surname (required)</FieldLabel>
                   <span className="field-control">
                     <input
-                      placeholder="As shown on your booking"
+                      id="passenger-surname" name="surname" autoComplete="family-name"
+                          placeholder="As shown on your booking"
                       value={surname}
                       onChange={(e) => {
                         setSurname(e.target.value);
@@ -331,12 +118,12 @@ export default function App() {
                 </button>
               </form>
               {bookingResult === "error" && (
-                <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm font-medium text-red-700">
+                <p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-sm font-medium text-red-700">
                   We couldn’t find that booking. Check the reference and surname, then try again.
                 </p>
               )}
               {bookingResult === "success" && (
-                <div className="result-card">
+                <div role="status" className="result-card">
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
@@ -379,10 +166,11 @@ export default function App() {
               </p>
               <form onSubmit={checkStatus} className="space-y-4">
                 <label className="form-field">
-                  <FieldLabel>Flight number</FieldLabel>
+                  <FieldLabel>Flight number (required)</FieldLabel>
                   <span className="field-control">
                     <input
-                      placeholder="e.g. SY218"
+                      id="flight-number" name="flightNumber" aria-required="true"
+                          placeholder="e.g. SY218"
                       value={flightNumber}
                       onChange={(e) => {
                         setFlightNumber(e.target.value);
@@ -392,11 +180,12 @@ export default function App() {
                   </span>
                 </label>
                 <label className="form-field">
-                  <FieldLabel>Travel date</FieldLabel>
+                  <FieldLabel>Travel date (required)</FieldLabel>
                   <span className="field-control">
                     <Icon name="calendar" className="size-5 text-slate-400" />
                     <input
                       type="date"
+                      id="travel-date" name="travelDate" aria-required="true"
                       value={travelDate}
                       onChange={(e) => {
                         setTravelDate(e.target.value);
@@ -410,12 +199,12 @@ export default function App() {
                 </button>
               </form>
               {statusResult === "error" && (
-                <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm font-medium text-red-700">
+                <p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-sm font-medium text-red-700">
                   Enter a flight number and travel date to continue.
                 </p>
               )}
               {statusResult === "success" && (
-                <div className="result-card">
+                <div role="status" className="result-card">
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
@@ -458,7 +247,7 @@ export default function App() {
               <h2 className="font-display text-4xl leading-tight tracking-tight lg:text-5xl">
                 Tell us how we can help.
               </h2>
-              <p className="mt-6 max-w-sm leading-7 text-white/60">
+              <p className="mt-6 max-w-sm leading-7 text-white/80">
                 Our Australian support team is available every day. Send us a note and we’ll be in
                 touch shortly.
               </p>
@@ -467,7 +256,7 @@ export default function App() {
                   <Icon name="mail" />
                 </span>
                 <div>
-                  <p className="text-xs text-white/45">Email support</p>
+                  <p className="text-xs text-white/80">Email support</p>
                   <p className="font-semibold">hello@skybound.com.au</p>
                 </div>
               </div>
@@ -479,7 +268,7 @@ export default function App() {
                     <span className="mx-auto grid size-16 place-items-center rounded-full bg-emerald-50 text-emerald-700">
                       <Icon name="check" className="size-8" />
                     </span>
-                    <h3 className="card-title mt-6">Message received</h3>
+                    <h3 role="status" className="card-title mt-6">Message received</h3>
                     <p className="mt-3 max-w-sm text-sm leading-6 text-slate-500">
                       Thanks, {contact.name}. Your enquiry passed validation in this prototype.
                       No actual email has been sent.
@@ -499,49 +288,52 @@ export default function App() {
                 <form onSubmit={submitContact} noValidate>
                   <div className="grid gap-5 sm:grid-cols-2">
                     <label className="form-field">
-                      <FieldLabel>Customer name</FieldLabel>
+                      <FieldLabel>Customer name (required)</FieldLabel>
                       <span className={`field-control ${contactErrors.name ? "field-error" : ""}`}>
                         <input
+                          id="contact-name" name="name" autoComplete="name" required aria-invalid={!!contactErrors.name} aria-describedby={contactErrors.name ? "contact-name-error" : undefined}
                           placeholder="Your full name"
                           value={contact.name}
                           onChange={(e) => setContact({ ...contact, name: e.target.value })}
                         />
                       </span>
                       {contactErrors.name && (
-                        <span className="error-message">{contactErrors.name}</span>
+                        <span id="contact-name-error" role="alert" className="error-message">{contactErrors.name}</span>
                       )}
                     </label>
                     <label className="form-field">
-                      <FieldLabel>Email address</FieldLabel>
+                      <FieldLabel>Email address (required)</FieldLabel>
                       <span className={`field-control ${contactErrors.email ? "field-error" : ""}`}>
                         <input
                           type="email"
+                          id="contact-email" name="email" autoComplete="email" required aria-invalid={!!contactErrors.email} aria-describedby={contactErrors.email ? "contact-email-error" : undefined}
                           placeholder="you@example.com"
                           value={contact.email}
                           onChange={(e) => setContact({ ...contact, email: e.target.value })}
                         />
                       </span>
                       {contactErrors.email && (
-                        <span className="error-message">{contactErrors.email}</span>
+                        <span id="contact-email-error" role="alert" className="error-message">{contactErrors.email}</span>
                       )}
                     </label>
                   </div>
                   <label className="form-field mt-5">
-                    <FieldLabel>Enquiry message</FieldLabel>
+                    <FieldLabel>Enquiry message (required)</FieldLabel>
                     <span className={`field-control ${contactErrors.message ? "field-error" : ""}`}>
                       <textarea
                         rows={6}
-                        placeholder="How can we help with your journey?"
+                        id="contact-message" name="message"  required aria-invalid={!!contactErrors.message} aria-describedby={contactErrors.message ? "contact-message-error" : undefined}
+                          placeholder="How can we help with your journey?"
                         value={contact.message}
                         onChange={(e) => setContact({ ...contact, message: e.target.value })}
                       />
                     </span>
                     {contactErrors.message && (
-                      <span className="error-message">{contactErrors.message}</span>
+                      <span id="contact-message-error" role="alert" className="error-message">{contactErrors.message}</span>
                     )}
                   </label>
                   <div className="mt-6 flex flex-col-reverse items-start justify-between gap-5 sm:flex-row sm:items-center">
-                    <p className="max-w-xs text-xs leading-5 text-slate-400">
+                    <p className="max-w-xs text-xs leading-5 text-slate-600">
                       By submitting, you agree to our privacy policy and terms of use.
                     </p>
                     <button className="h-12 rounded-lg bg-[#d91f2c] px-7 text-sm font-bold text-white transition hover:bg-[#bd1723]">
