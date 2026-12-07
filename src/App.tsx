@@ -2,6 +2,8 @@ import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import Header from "./components/Header";
 import Icon from "./components/Icon";
+import Hero from "./components/Hero";
+import Footer from "./components/Footer";
 
 // Fixed airport options for the demonstration, not a live airline database.
 const airports = [
@@ -124,30 +126,7 @@ export default function App() {
 
       {/* Main travel tasks are arranged as sections of a single page. */}
       <main>
-        <section className="relative min-h-[660px] overflow-hidden bg-[#172234] pb-36 pt-36 text-white lg:min-h-[710px] lg:pb-48 lg:pt-40">
-          <img
-            src="/skybound-hero.png"
-            alt="Airplane wing above clouds at sunrise"
-            className="absolute inset-0 size-full object-cover"
-          />
-          <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(9,18,32,.82)_0%,rgba(9,18,32,.38)_48%,rgba(9,18,32,.08)_100%)]" />
-          <div className="relative mx-auto max-w-[1400px] px-5 lg:px-10">
-            <div className="max-w-2xl">
-              <p className="mb-5 text-xs font-bold uppercase tracking-[0.22em] text-white/75">
-                Make the world feel closer
-              </p>
-              <h1 className="font-display text-5xl leading-[.98] tracking-[-0.04em] sm:text-6xl lg:text-[78px]">
-                Your next chapter
-                <br />
-                starts in the sky.
-              </h1>
-              <p className="mt-6 max-w-lg text-base leading-7 text-white/80 lg:text-lg">
-                Thoughtful journeys, warm Australian hospitality and more ways to explore the places
-                you love.
-              </p>
-            </div>
-          </div>
-        </section>
+        <Hero />
 
         <section
           id="book"
@@ -576,22 +555,7 @@ export default function App() {
         </section>
       </main>
 
-      <footer className="border-t border-white/10 bg-[#172234] text-white/60">
-        <div className="mx-auto flex max-w-[1400px] flex-col gap-5 px-5 py-8 text-xs sm:flex-row sm:items-center sm:justify-between lg:px-10">
-          <div className="flex items-center gap-2 text-white">
-            <span className="grid size-7 place-items-center rounded-full bg-[#d91f2c]">
-              <Icon name="plane" className="size-4 rotate-45" />
-            </span>
-            <span className="font-display text-lg font-semibold">Skybound</span>
-          </div>
-          <p>© 2025 Skybound Airways. Prototype experience.</p>
-          <div className="flex gap-6">
-            <a href="#">Privacy</a>
-            <a href="#">Terms</a>
-            <a href="#">Accessibility</a>
-          </div>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 }
