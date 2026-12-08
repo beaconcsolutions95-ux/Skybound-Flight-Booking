@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 import Header from "./components/Header";
 import Icon from "./components/Icon";
@@ -7,11 +7,38 @@ import Footer from "./components/Footer";
 import FlightBooking from "./components/FlightBooking";
 import FieldLabel from "./components/FieldLabel";
 
+const bookingFlights = [
+  { number: "SY 218", time: "09:35" },
+  { number: "SY 226", time: "13:10" },
+  { number: "SY 240", time: "17:45" },
+];
+const bookingSeats = ["12A", "12B", "12C", "14A", "14C"];
+
+function sampleBookingDate(today: string) {
+  const year = Number(today.slice(0, 4));
+  const date = `${year}-10-18`;
+  return date >= today ? date : `${year + 1}-10-18`;
+}
+
+function formatFlightDate(date: string) {
+  return new Date(`${date}T12:00:00`).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" });
+}
+
 export default function App() {
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`;
   // Booking lookup inputs and success/error feedback.
   const [bookingRef, setBookingRef] = useState("");
   const [surname, setSurname] = useState("");
   const [bookingResult, setBookingResult] = useState<"success" | "error" | null>(null);
+  const [booking, setBooking] = useState(() => ({
+    date: sampleBookingDate(today),
+    flight: bookingFlights[0].number,
+    seat: bookingSeats[0],
+  }));
+  const [bookingDraft, setBookingDraft] = useState<typeof booking | null>(null);
+  const [bookingNotice, setBookingNotice] = useState("");
+  const changeBookingButton = useRef<HTMLButtonElement>(null);
   // Flight-status inputs and simulated result state.
   const [flightNumber, setFlightNumber] = useState("");
   const [travelDate, setTravelDate] = useState("");
@@ -25,11 +52,31 @@ export default function App() {
   // No real booking database is queried.
   function retrieveBooking(e: FormEvent) {
     e.preventDefault();
+    resetBookingLookup();
     setBookingResult(
       bookingRef.trim().toUpperCase() === "SKY123" && surname.trim().toUpperCase() === "HART"
         ? "success"
         : "error",
     );
+  }
+
+  function resetBookingLookup() {
+    setBookingResult(null);
+    setBookingDraft(null);
+    setBookingNotice("");
+  }
+
+  function closeBookingEditor() {
+    setBookingDraft(null);
+    changeBookingButton.current?.focus();
+  }
+
+  function saveBooking(e: FormEvent) {
+    e.preventDefault();
+    if (!bookingDraft || bookingDraft.date < today) return;
+    setBooking(bookingDraft);
+    closeBookingEditor();
+    setBookingNotice("Sample booking updated for this page session.");
   }
 
   // Check that a flight number and date exist; the displayed status is mock data.
@@ -92,7 +139,7 @@ export default function App() {
                       value={bookingRef}
                       onChange={(e) => {
                         setBookingRef(e.target.value);
-                        setBookingResult(null);
+                        resetBookingLookup();
                       }}
                       required
                     />
@@ -107,7 +154,7 @@ export default function App() {
                       value={surname}
                       onChange={(e) => {
                         setSurname(e.target.value);
-                        setBookingResult(null);
+                        resetBookingLookup();
                       }}
                       required
                     />
@@ -123,7 +170,8 @@ export default function App() {
                 </p>
               )}
               {bookingResult === "success" && (
-                <div role="status" className="result-card">
+                <div className="result-card">
+                  <p role="status" className="sr-only">Sample booking retrieved.</p>
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
@@ -133,19 +181,103 @@ export default function App() {
                     </div>
                     <span className="status-pill">Confirmed</span>
                   </div>
-                  <div className="mt-5 grid grid-cols-3 gap-4 border-t border-slate-200 pt-4 text-sm">
+                  <div className="mt-5 grid grid-cols-2 gap-4 border-t border-slate-200 pt-4 text-sm sm:grid-cols-4">
                     <div>
                       <span className="result-label">Flight</span>
-                      <b>SY 218</b>
+                      <b>{booking.flight}</b>
+                      <span className="block text-slate-700">
+                        {bookingFlights.find(({ number }) => number === booking.flight)?.time}
+                      </span>
                     </div>
                     <div>
                       <span className="result-label">Date</span>
-                      <b>18 Oct</b>
+                      <time className="font-bold" dateTime={booking.date}>
+                        {formatFlightDate(booking.date)}
+                      </time>
                     </div>
                     <div>
                       <span className="result-label">Passenger</span>
                       <b>Alex Hart</b>
                     </div>
+                    <div>
+                      <span className="result-label">Seat</span>
+                      <b>{booking.seat}</b>
+                    </div>
+                  </div>
+                  <button
+                    ref={changeBookingButton}
+                    type="button"
+                    className="secondary-button mt-4 min-h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+                    aria-expanded={bookingDraft !== null}
+                    aria-controls="booking-editor"
+                    onClick={() => {
+                      setBookingNotice("");
+                      setBookingDraft(bookingDraft ? null : { ...booking });
+                    }}
+                  >
+                    Make changes <Icon name="chevron" />
+                  </button>
+                  <div id="booking-editor" hidden={!bookingDraft}>
+                    {bookingDraft && (
+                      <form
+                        onSubmit={saveBooking}
+                        aria-labelledby="booking-editor-title"
+                        aria-describedby="booking-editor-note"
+                        className="mt-4 space-y-4 rounded-lg border border-slate-200 bg-white p-4"
+                      >
+                        <div>
+                          <h4 id="booking-editor-title" className="font-bold">Change your flight</h4>
+                          <p id="booking-editor-note" className="mt-1 text-sm text-slate-700">
+                            Changes apply to this sample booking only and reset when you reload.
+                          </p>
+                        </div>
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          <label className="block min-w-0 text-sm font-semibold">
+                            Departure date
+                            <input
+                              className="mt-1 block min-h-11 w-full min-w-0 rounded-lg border border-slate-500 px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+                              id="booking-edit-date" name="bookingEditDate" type="date"
+                              min={today}
+                              required
+                              value={bookingDraft.date}
+                              onChange={(e) => setBookingDraft({ ...bookingDraft, date: e.target.value })}
+                            />
+                          </label>
+                          {[
+                            { key: "flight" as const, label: "Flight", options: bookingFlights.map(({ number, time }) => ({ value: number, label: `${number} · ${time}` })) },
+                            { key: "seat" as const, label: "Seat", options: bookingSeats.map((seat) => ({ value: seat, label: seat })) },
+                          ].map(({ key, label, options }) => (
+                            <label key={key} className="block min-w-0 text-sm font-semibold">
+                              {label}
+                              <select id={`booking-edit-${key}`} name={`bookingEdit-${key}`}
+                                className="mt-1 block min-h-11 w-full rounded-lg border border-slate-500 px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+                                value={bookingDraft[key]}
+                                onChange={(e) => setBookingDraft({ ...bookingDraft, [key]: e.target.value })}
+                              >
+                                {options.map((option) => (
+                                  <option key={option.value} value={option.value}>{option.label}</option>
+                                ))}
+                              </select>
+                            </label>
+                          ))}
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          <button type="submit" className="secondary-button min-h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900">
+                            Save changes
+                          </button>
+                          <button
+                            type="button"
+                            className="min-h-11 rounded-lg px-4 text-sm font-semibold text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+                            onClick={closeBookingEditor}
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </form>
+                    )}
+                  </div>
+                  <div role="status" className={bookingNotice ? "mt-3 text-sm font-semibold text-emerald-800" : "sr-only"}>
+                    {bookingNotice}
                   </div>
                 </div>
               )}
